@@ -1054,9 +1054,11 @@ def contains_fmt_directive(
         ],
         *[
             _COMMENT_PREFIX + comment.strip()
-            for comment in comment_line.strip(_COMMENT_PREFIX).split(
-                _COMMENT_LIST_SEPARATOR
-            )
+            for comment in (
+                comment_line[len(_COMMENT_PREFIX) :]
+                if comment_line.startswith(_COMMENT_PREFIX)
+                else comment_line
+            ).split(_COMMENT_LIST_SEPARATOR)
         ],
     ]
 
