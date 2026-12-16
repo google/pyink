@@ -1050,13 +1050,15 @@ def contains_fmt_directive(
         comment_line,
         *[
             _COMMENT_PREFIX + comment.strip()
-            for comment in comment_line.split(_COMMENT_PREFIX)[1:]
+            for comment in re.split(r"(?<!\S)# ", comment_line)[1:]
         ],
         *[
             _COMMENT_PREFIX + comment.strip()
-            for comment in comment_line.strip(_COMMENT_PREFIX).split(
-                _COMMENT_LIST_SEPARATOR
-            )
+            for comment in (
+                comment_line[len(_COMMENT_PREFIX):]
+                if comment_line.startswith(_COMMENT_PREFIX)
+                else comment_line
+            ).split(_COMMENT_LIST_SEPARATOR)
         ],
     ]
 

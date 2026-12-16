@@ -113,3 +113,46 @@ def test_patma_invalid() -> None:
             "ParseError: bad input"
         )
     )
+
+
+# =============== #
+# contains_fmt_directive
+# =============== #
+
+
+@pytest.mark.parametrize(
+    "comment_line,expected",
+    [
+        # Real directives should be detected
+        ("# fmt: off", True),
+        ("# fmt:off", True),
+        ("# fmt: on", True),
+        ("# fmt:on", True),
+        ("# fmt: skip", True),
+        ("# fmt:skip", True),
+        ("# yapf: disable", True),
+        ("# yapf: enable", True),
+        # Multiple comments on one line
+        ("# foo # fmt: off", True),
+        ("# fmt: off # bar", True),
+        ("## foo # fmt: off", True),
+        # Semicolon-separated comments
+        ("# foo; # fmt: off", True),
+        # "##"-prefixed comments are NOT directives (regression test for #102)
+        ("## fmt: off", False),
+        ("## fmt: on", False),
+        ("## fmt: skip", False),
+        ("## yapf: disable", False),
+        # Trailing stray "#" is not a directive
+        ("# fmt: skip #", False),
+        ("# fmt: off #", False),
+        # Ordinary comments should not match
+        ("# random comment", False),
+        ("## random comment", False),
+        ("# this mentions fmt: off in prose", False),
+    ],
+)
+def test_contains_fmt_directive(comment_line: str, expected: bool) -> None:
+    from pyink.comments import contains_fmt_directive
+
+    assert contains_fmt_directive(comment_line) == expected
