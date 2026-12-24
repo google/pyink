@@ -2695,6 +2695,19 @@ class TestCaching:
             cache_file.touch()
             assert pyink.Cache.read(mode).file_data == {}
 
+    @pytest.mark.parametrize("check", [False, True])
+    def test_line_ranges_do_not_cache_whole_file(self, check: bool) -> None:
+        with cache_dir() as workspace:
+            src = (workspace / "test.py").resolve()
+            first = "x = 1" if check else "x=1"
+            src.write_text(f"{first}\n\ny=2\n", encoding="utf-8")
+            args = ["--line-ranges=1-1", str(src)]
+            if check:
+                args.append("--check")
+            invokeBlack(args)
+            assert src.read_text(encoding="utf-8") == "x = 1\n\ny=2\n"
+            invokeBlack(["--check", str(src)], exit_code=1)
+
     def test_cache_single_file_already_cached(self) -> None:
         mode = DEFAULT_MODE
         with cache_dir() as workspace:
