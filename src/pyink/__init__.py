@@ -1040,7 +1040,8 @@ def reformat_one(
             ):
                 changed = Changed.YES
         else:
-            cache = None if no_cache else Cache.read(mode)
+            # The cache describes whole files, not individual line ranges.
+            cache = None if no_cache or lines else Cache.read(mode)
             if cache is not None and write_back not in (
                 WriteBack.DIFF,
                 WriteBack.COLOR_DIFF,
