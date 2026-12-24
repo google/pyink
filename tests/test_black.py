@@ -517,6 +517,27 @@ class BlackTestCase(BlackBaseTestCase):
             self.assertIn(" Header will be skipped\r\n-i = [1,2,3]\r\n", actual)
             self.assertNotIn("\r\r\n", actual)
 
+    def test_skip_source_first_line_stdin(self) -> None:
+        # The header must be preserved verbatim through stdin, matching
+        # file mode, and check mode must agree with the formatted output.
+        for source, expected in [
+            ("header=1\nx=2\n", "header=1\nx = 2\n"),
+            ("%%time\nx=2\n", "%%time\nx = 2\n"),
+        ]:
+            result = BlackRunner().invoke(
+                pyink.main,
+                ["-", "-q", "-x", f"--config={EMPTY_CONFIG}"],
+                input=BytesIO(source.encode("utf-8")),
+            )
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(result.stdout, expected)
+            check = BlackRunner().invoke(
+                pyink.main,
+                ["-", "-q", "-x", "--check", f"--config={EMPTY_CONFIG}"],
+                input=BytesIO(expected.encode("utf-8")),
+            )
+            self.assertEqual(check.exit_code, 0, check.output)
+
     def test_skip_magic_trailing_comma(self) -> None:
         source, _ = read_data("cases", "expression")
         expected, _ = read_data(
