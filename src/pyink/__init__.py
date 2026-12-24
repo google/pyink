@@ -1151,14 +1151,34 @@ def format_stdin_to_stdout(
     """
     then = datetime.now(timezone.utc)
 
+    header = ""
     if content is None:
-        src, encoding, newline = decode_bytes(sys.stdin.buffer.read(), mode)
+        raw = sys.stdin.buffer.read()
+        header_bytes = b""
+        if mode.skip_source_first_line:
+            # Mirror format_file_in_place: keep the first line aside and
+            # format only the rest.
+            first_newline = raw.find(b"\n")
+            if first_newline == -1:
+                header_bytes, raw = raw, b""
+            else:
+                header_bytes, raw = raw[: first_newline + 1], raw[first_newline + 1 :]
+        src, encoding, newline = decode_bytes(raw, mode)
+        header = header_bytes.decode(encoding)
+        if header and newline != "\n" and header.endswith(newline):
+            header = header[: -len(newline)] + "\n"
     else:
         src, encoding, newline = content, "utf-8", "\n"
+        if mode.skip_source_first_line:
+            header, sep, src = src.partition("\n")
+            header += sep
 
+    src = header + src
     dst = src
     try:
-        dst = format_file_contents(src, fast=fast, mode=mode, lines=lines)
+        dst = header + format_file_contents(
+            src[len(header) :], fast=fast, mode=mode, lines=lines
+        )
         return True
 
     except NothingChanged:
