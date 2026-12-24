@@ -15,9 +15,8 @@ from pyink import strings
 def majority_quote(node: nodes_mod.LN) -> mode.Quote:
   """Returns the majority quote from the node.
 
-  Triple quoted strings are excluded from calculation. Quotes inside f-strings
-  are also not counted. If the counts of double and single quotes are the
-  same, it returns double quote.
+  Exclude triple-quoted strings and quotes inside f-string and t-string
+  expressions. If the counts are equal, return double quotes.
 
   Args:
     node: A graph node of Python code split by operations.
@@ -31,8 +30,7 @@ def majority_quote(node: nodes_mod.LN) -> mode.Quote:
   while stack:
     current_node = stack.pop()
     if isinstance(current_node, nodes_mod.Leaf) and (
-        current_node.type == token.STRING
-        or current_node.type == token.FSTRING_START
+        current_node.type in (token.STRING, token.FSTRING_START, token.TSTRING_START)
     ):
       value = current_node.value.lstrip(strings.STRING_PREFIX_CHARS)
       if value.startswith(("'''", '"""')):
@@ -43,8 +41,8 @@ def majority_quote(node: nodes_mod.LN) -> mode.Quote:
         num_single_quotes += 1
       continue
 
-    # Quotes of potential strings nested inside an f-string are not counted.
-    if pytree.type_repr(current_node.type) == "fstring":
+    # Only the opening token contributes to the outer quote style.
+    if pytree.type_repr(current_node.type) in ("fstring", "tstring"):
       stack.append(current_node.children[0])
     else:
       stack.extend(current_node.children)
