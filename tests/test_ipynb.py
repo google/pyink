@@ -525,6 +525,27 @@ def test_ipynb_diff_with_change() -> None:
     assert expected in result.output
 
 
+def test_ipynb_diff_with_only_json_formatting_changes() -> None:
+    path = get_case_path("jupyter", "notebook_without_changes.ipynb")
+    result = runner.invoke(
+        main,
+        [
+            str(path),
+            "--check",
+            "--diff",
+            "--quiet",
+            "--pyink-ipynb-indentation=2",
+            f"--config={EMPTY_CONFIG}",
+        ],
+    )
+    assert result.exit_code == 1
+    assert str(path) in result.output
+    assert (
+        "Notebook JSON formatting changed; code cells are unchanged." in result.output
+    )
+    assert "This notebook should not be reformatted" not in result.output
+
+
 def test_ipynb_diff_with_no_change() -> None:
     result = runner.invoke(
         main,
