@@ -54,7 +54,15 @@ def ipynb_diff(a: str, b: str, a_name: str, b_name: str) -> str:
         for cell_number, cell in enumerate(a_nb["cells"])
         if cell["cell_type"] == "code"
     ]
-    return "".join(diff_lines)
+    cell_diff = "".join(diff_lines)
+    if cell_diff or a == b:
+        return cell_diff
+    # Pyink can reformat the notebook JSON without changing any cell source.
+    # Don't dump notebook outputs or metadata just to explain the change.
+    return (
+        f"--- {a_name}\n+++ {b_name}\n"
+        "Notebook JSON formatting changed; code cells are unchanged.\n"
+    )
 
 
 _line_pattern = re.compile(r"(.*?(?:\r\n|\n|\r|$))")
