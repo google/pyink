@@ -1174,7 +1174,11 @@ def format_stdin_to_stdout(
             now = datetime.now(timezone.utc)
             src_name = f"STDIN\t{then}"
             dst_name = f"STDOUT\t{now}"
-            d = diff(src, dst, src_name, dst_name)
+            # Blank or invalid notebooks can leave dst unchanged in the finally block.
+            if mode.is_ipynb and src != dst:
+                d = ipynb_diff(src, dst, src_name, dst_name)
+            else:
+                d = diff(src, dst, src_name, dst_name)
             if write_back == WriteBack.COLOR_DIFF:
                 d = color_diff(d)
             _write_to_stdout(

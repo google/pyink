@@ -1,4 +1,5 @@
 import contextlib
+import json
 import pathlib
 import re
 from contextlib import AbstractContextManager
@@ -544,6 +545,76 @@ def test_ipynb_diff_with_only_json_formatting_changes() -> None:
         "Notebook JSON formatting changed; code cells are unchanged." in result.output
     )
     assert "This notebook should not be reformatted" not in result.output
+
+
+@pytest.mark.parametrize(
+    "stdin_args", [["--ipynb"], ["--stdin-filename", "demo.ipynb"]]
+)
+@pytest.mark.parametrize("source", ["x = 1", "x=1"])
+def test_ipynb_stdin_diff(stdin_args: list[str], source: str) -> None:
+    notebook = json.dumps(
+        {
+            "cells": [
+                {
+                    "cell_type": "code",
+                    "execution_count": 1,
+                    "metadata": {"tag": "metadata marker"},
+                    "outputs": [
+                        {
+                            "output_type": "stream",
+                            "name": "stdout",
+                            "text": ["output marker"],
+                        }
+                    ],
+                    "source": [source],
+                }
+            ],
+            "metadata": {"language_info": {"name": "python"}},
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        },
+        indent=1,
+    )
+    result = runner.invoke(
+        main,
+        [
+            *stdin_args,
+            "-",
+            "--check",
+            "--diff",
+            "--quiet",
+            "--pyink-ipynb-indentation=2",
+            f"--config={EMPTY_CONFIG}",
+        ],
+        input=notebook,
+    )
+    assert result.exit_code == 1
+    lines = result.stdout.splitlines()
+    assert lines[0].startswith("--- STDIN\t")
+    assert lines[1].startswith("+++ STDOUT\t")
+    if source == "x = 1":
+        assert lines[2:] == [
+            "Notebook JSON formatting changed; code cells are unchanged."
+        ]
+    else:
+        assert lines[0].endswith(":cell_0")
+        assert lines[1].endswith(":cell_0")
+        assert lines[2:] == ["@@ -1 +1 @@", "-x=1", "+x = 1"]
+    assert "output marker" not in result.stdout
+    assert "metadata marker" not in result.stdout
+
+
+@pytest.mark.parametrize("content, exit_code", [("", 0), ("{invalid", 123)])
+def test_ipynb_stdin_diff_without_formatted_content(
+    content: str, exit_code: int
+) -> None:
+    result = runner.invoke(
+        main,
+        ["--ipynb", "-", "--check", "--diff", "--quiet", f"--config={EMPTY_CONFIG}"],
+        input=content,
+    )
+    assert result.exit_code == exit_code
+    assert result.stdout == ""
 
 
 def test_ipynb_diff_with_no_change() -> None:
